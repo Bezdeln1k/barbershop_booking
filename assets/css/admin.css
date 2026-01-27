@@ -30,3 +30,33 @@
     max-height: 100px;
     object-fit: cover;
 }
+
+/* Button styling */
+.button-primary {
+    background: #007cba;
+    border-color: #006ba6;
+    box-shadow: 0 1px 0 #006ba6;
+    color: #fff;
+    text-decoration: none;
+    text-shadow: 0 -1px 1px #006ba6, 1px 0 1px #006ba6, 0 1px 1px #006ba6, -1px 0 1px #006ba6;
+}
+
+.button-primary:hover,
+.button-primary:focus {
+    background: #006ba6;
+    border-color: #005a87;
+    box-shadow: 0 1px 0 #005a87;
+}
+
+/* Additional styles for frontend widget buttons */
+#barbershop-booking-widget .button-primary {
+    background: #007cba;
+    border-color: #006ba6;
+    box-shadow: 0 1px 0 #006ba6;
+    color: #fff;
+    text-decoration: none;
+    text-shadow: 0 -1px 1px #006ba6, 1px 0 1px #006ba6, 0 1px 1px #006ba6, -1px 0 1px #006ba6;
+    padding: 10px 15px;
+    border-radius: 4px;
+    cursor: pointer;
+}
