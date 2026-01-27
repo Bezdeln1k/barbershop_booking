@@ -33,3 +33,28 @@ function barbershop_booking_init() {
     // Register REST API endpoints
     add_action('rest_api_init', 'register_barbershop_endpoints');
 }
+
+// Enqueue public scripts and styles
+add_action('wp_enqueue_scripts', 'barbershop_enqueue_public_assets');
+function barbershop_enqueue_public_assets() {
+    wp_enqueue_script(
+        'barbershop-booking-js',
+        BARBERSHOP_BOOKING_PLUGIN_URL . 'public/form.js',
+        array('jquery'),
+        '1.0.0',
+        true
+    );
+    
+    wp_enqueue_style(
+        'barbershop-booking-css',
+        BARBERSHOP_BOOKING_PLUGIN_URL . 'public/form.css',
+        array(),
+        '1.0.0'
+    );
+    
+    // Localize script to pass AJAX URL and nonce
+    wp_localize_script('barbershop-booking-js', 'barbershop_ajax', array(
+        'ajax_url' => admin_url('admin-ajax.php'),
+        'nonce' => wp_create_nonce('barbershop_nonce')
+    ));
+}
