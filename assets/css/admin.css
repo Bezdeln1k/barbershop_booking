@@ -1,0 +1,32 @@
+/* Admin styles for Barber Shop Booking plugin */
+.barbershop-admin-wrap {
+    margin: 20px 0;
+}
+
+.barbershop-admin-wrap h1 {
+    color: #23282d;
+    border-bottom: 1px solid #ccc;
+    padding-bottom: 10px;
+}
+
+.barbershop-admin-wrap .button-delete {
+    background-color: #dc3232;
+    border-color: #c00;
+    color: white;
+}
+
+.barbershop-admin-wrap .button-delete:hover {
+    background-color: #ff3232;
+    border-color: #cc0000;
+    color: white;
+}
+
+.barbershop-admin-wrap .form-table th {
+    width: 200px;
+}
+
+.barbershop-admin-wrap img {
+    max-width: 100px;
+    max-height: 100px;
+    object-fit: cover;
+}

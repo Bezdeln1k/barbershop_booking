@@ -18,6 +18,7 @@ define('BARBERSHOP_BOOKING_PLUGIN_URL', plugin_dir_url(__FILE__));
 // Include necessary files
 require_once BARBERSHOP_BOOKING_PLUGIN_DIR . 'includes/db.php';
 require_once BARBERSHOP_BOOKING_PLUGIN_DIR . 'includes/api.php';
+require_once BARBERSHOP_BOOKING_PLUGIN_DIR . 'includes/admin.php';
 
 // Activation hook
 register_activation_hook(__FILE__, 'barbershop_booking_activate');
