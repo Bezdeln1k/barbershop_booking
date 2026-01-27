@@ -75,6 +75,15 @@ function barbershop_add_admin_menu() {
         'barbershop-services',
         'barbershop_services_page'
     );
+
+    add_submenu_page(
+        'barbershop-booking',
+        'Расписание',
+        'Расписание',
+        'manage_options',
+        'barbershop-schedules',
+        'barbershop_schedules_page'
+    );
 }
 
 /**
@@ -627,5 +636,345 @@ function barbershop_display_service_form($service = null) {
     echo '</p>';
     echo '</form>';
     
+    echo '</div>';
+}
+/**
+ * Schedules page callback
+ */
+function barbershop_schedules_page() {
+    // Handle form submissions
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        if (isset($_POST['action'])) {
+            if ($_POST['action'] === 'add_schedule' && wp_verify_nonce($_POST['_wpnonce'], 'add_schedule_nonce')) {
+                barbershop_save_schedule();
+            } elseif ($_POST['action'] === 'edit_schedule' && wp_verify_nonce($_POST['_wpnonce'], 'edit_schedule_nonce')) {
+                barbershop_update_schedule();
+            } elseif ($_POST['action'] === 'delete_schedule' && wp_verify_nonce($_POST['_wpnonce'], 'delete_schedule_' . $_POST['schedule_id'])) {
+                barbershop_delete_schedule();
+            }
+        }
+    }
+
+    // Display the form based on action
+    $action = isset($_GET['action']) ? $_GET['action'] : '';
+    $schedule_id = isset($_GET['schedule_id']) ? intval($_GET['schedule_id']) : '';
+
+    if ($action === 'add' || $action === 'edit') {
+        if ($action === 'edit' && !empty($schedule_id)) {
+            $schedule = barbershop_get_schedule_by_id($schedule_id);
+            barbershop_display_schedule_form($schedule);
+        } else {
+            barbershop_display_schedule_form();
+        }
+    } else {
+        barbershop_display_schedules_list();
+    }
+}
+
+/**
+ * Get schedule by ID
+ */
+function barbershop_get_schedule_by_id($id) {
+    global $wpdb;
+    $schedules_table = $wpdb->prefix . 'barbershop_schedules';
+    
+    return $wpdb->get_row($wpdb->prepare(
+        "SELECT * FROM $schedules_table WHERE id = %d",
+        $id
+    ));
+}
+
+/**
+ * Save new schedule
+ */
+function barbershop_save_schedule() {
+    global $wpdb;
+    
+    if (!current_user_can('manage_options')) {
+        wp_die(__('У вас нет прав для выполнения этого действия.'));
+    }
+    
+    $master_id = intval($_POST['master_id']);
+    $date = sanitize_text_field($_POST['date']);
+    $start_time = sanitize_text_field($_POST['start_time']);
+    $end_time = sanitize_text_field($_POST['end_time']);
+    
+    // Validate inputs
+    if (empty($master_id) || empty($date) || empty($start_time) || empty($end_time)) {
+        add_settings_error('barbershop_schedules', 'error', 'Все поля обязательны для заполнения.', 'error');
+        return;
+    }
+    
+    // Validate date format
+    $date_obj = DateTime::createFromFormat('Y-m-d', $date);
+    if (!$date_obj || $date_obj->format('Y-m-d') !== $date) {
+        add_settings_error('barbershop_schedules', 'error', 'Неверный формат даты.', 'error');
+        return;
+    }
+    
+    // Validate time format
+    $start_time_obj = DateTime::createFromFormat('H:i', $start_time);
+    $end_time_obj = DateTime::createFromFormat('H:i', $end_time);
+    if (!$start_time_obj || !$end_time_obj) {
+        add_settings_error('barbershop_schedules', 'error', 'Неверный формат времени.', 'error');
+        return;
+    }
+    
+    // Validate that end time is after start time
+    if (strtotime($end_time) <= strtotime($start_time)) {
+        add_settings_error('barbershop_schedules', 'error', 'Время окончания должно быть позже времени начала.', 'error');
+        return;
+    }
+    
+    $schedules_table = $wpdb->prefix . 'barbershop_schedules';
+    
+    $result = $wpdb->insert(
+        $schedules_table,
+        array(
+            'master_id' => $master_id,
+            'date' => $date,
+            'start_time' => $start_time,
+            'end_time' => $end_time
+        ),
+        array('%d', '%s', '%s', '%s')
+    );
+    
+    if ($result !== false) {
+        add_settings_error('barbershop_schedules', 'success', 'Расписание успешно добавлено!', 'updated');
+    } else {
+        add_settings_error('barbershop_schedules', 'error', 'Ошибка при добавлении расписания.', 'error');
+    }
+    
+    settings_errors('barbershop_schedules');
+}
+
+/**
+ * Update existing schedule
+ */
+function barbershop_update_schedule() {
+    global $wpdb;
+    
+    if (!current_user_can('manage_options')) {
+        wp_die(__('У вас нет прав для выполнения этого действия.'));
+    }
+    
+    $schedule_id = intval($_POST['schedule_id']);
+    $master_id = intval($_POST['master_id']);
+    $date = sanitize_text_field($_POST['date']);
+    $start_time = sanitize_text_field($_POST['start_time']);
+    $end_time = sanitize_text_field($_POST['end_time']);
+    
+    // Validate inputs
+    if (empty($schedule_id) || empty($master_id) || empty($date) || empty($start_time) || empty($end_time)) {
+        add_settings_error('barbershop_schedules', 'error', 'Все поля обязательны для заполнения.', 'error');
+        return;
+    }
+    
+    // Validate date format
+    $date_obj = DateTime::createFromFormat('Y-m-d', $date);
+    if (!$date_obj || $date_obj->format('Y-m-d') !== $date) {
+        add_settings_error('barbershop_schedules', 'error', 'Неверный формат даты.', 'error');
+        return;
+    }
+    
+    // Validate time format
+    $start_time_obj = DateTime::createFromFormat('H:i', $start_time);
+    $end_time_obj = DateTime::createFromFormat('H:i', $end_time);
+    if (!$start_time_obj || !$end_time_obj) {
+        add_settings_error('barbershop_schedules', 'error', 'Неверный формат времени.', 'error');
+        return;
+    }
+    
+    // Validate that end time is after start time
+    if (strtotime($end_time) <= strtotime($start_time)) {
+        add_settings_error('barbershop_schedules', 'error', 'Время окончания должно быть позже времени начала.', 'error');
+        return;
+    }
+    
+    $schedules_table = $wpdb->prefix . 'barbershop_schedules';
+    
+    $result = $wpdb->update(
+        $schedules_table,
+        array(
+            'master_id' => $master_id,
+            'date' => $date,
+            'start_time' => $start_time,
+            'end_time' => $end_time
+        ),
+        array('id' => $schedule_id),
+        array('%d', '%s', '%s', '%s'),
+        array('%d')
+    );
+    
+    if ($result !== false) {
+        add_settings_error('barbershop_schedules', 'success', 'Расписание успешно обновлено!', 'updated');
+    } else {
+        add_settings_error('barbershop_schedules', 'error', 'Ошибка при обновлении расписания.', 'error');
+    }
+    
+    settings_errors('barbershop_schedules');
+}
+
+/**
+ * Delete schedule
+ */
+function barbershop_delete_schedule() {
+    global $wpdb;
+    
+    if (!current_user_can('manage_options')) {
+        wp_die(__('У вас нет прав для выполнения этого действия.'));
+    }
+    
+    $schedule_id = intval($_POST['schedule_id']);
+    
+    $schedules_table = $wpdb->prefix . 'barbershop_schedules';
+    
+    $result = $wpdb->delete(
+        $schedules_table,
+        array('id' => $schedule_id),
+        array('%d')
+    );
+    
+    if ($result !== false) {
+        add_settings_error('barbershop_schedules', 'success', 'Расписание успешно удалено!', 'updated');
+    } else {
+        add_settings_error('barbershop_schedules', 'error', 'Ошибка при удалении расписания.', 'error');
+    }
+    
+    settings_errors('barbershop_schedules');
+}
+
+/**
+ * Display schedules list
+ */
+function barbershop_display_schedules_list() {
+    global $wpdb;
+    
+    $schedules_table = $wpdb->prefix . 'barbershop_schedules';
+    $masters_table = $wpdb->prefix . 'barbershop_masters';
+    
+    // Join with masters table to get master names
+    $schedules = $wpdb->get_results("
+        SELECT s.*, m.name as master_name 
+        FROM $schedules_table s 
+        LEFT JOIN $masters_table m ON s.master_id = m.id 
+        ORDER BY s.date DESC, s.start_time ASC
+    ");
+    
+    echo '<div class="wrap">';
+    echo '<h1>Расписание <a href="' . admin_url('admin.php?page=barbershop-schedules&action=add') . '" class="button button-primary">Добавить расписание</a></h1>';
+    
+    if (count($schedules) > 0) {
+        echo '<table class="wp-list-table widefat fixed striped">';
+        echo '<thead>';
+        echo '<tr>';
+        echo '<th>ID</th>';
+        echo '<th>Мастер</th>';
+        echo '<th>Дата</th>';
+        echo '<th>Время начала</th>';
+        echo '<th>Время окончания</th>';
+        echo '<th>Действия</th>';
+        echo '</tr>';
+        echo '</thead>';
+        echo '<tbody>';
+        
+        foreach ($schedules as $schedule) {
+            echo '<tr>';
+            echo '<td>' . esc_html($schedule->id) . '</td>';
+            echo '<td>' . esc_html($schedule->master_name ? $schedule->master_name : '(Мастер удален)') . '</td>';
+            echo '<td>' . esc_html(date('d.m.Y', strtotime($schedule->date))) . '</td>';
+            echo '<td>' . esc_html($schedule->start_time) . '</td>';
+            echo '<td>' . esc_html($schedule->end_time) . '</td>';
+            echo '<td>';
+            echo '<a href="' . admin_url('admin.php?page=barbershop-schedules&action=edit&schedule_id=' . $schedule->id) . '" class="button button-secondary">Редактировать</a> ';
+            
+            // Form for delete action
+            echo '<form method="post" style="display:inline-block;" onsubmit="return confirm(\'Вы уверены, что хотите удалить это расписание?\');">';
+            wp_nonce_field('delete_schedule_' . $schedule->id, '_wpnonce');
+            echo '<input type="hidden" name="action" value="delete_schedule" />';
+            echo '<input type="hidden" name="schedule_id" value="' . $schedule->id . '" />';
+            echo '<button type="submit" class="button button-delete">Удалить</button>';
+            echo '</form>';
+            echo '</td>';
+            echo '</tr>';
+        }
+        
+        echo '</tbody>';
+        echo '</table>';
+    } else {
+        echo '<p>Расписания пока нет. <a href="' . admin_url('admin.php?page=barbershop-schedules&action=add') . '">Добавить первое расписание</a></p>';
+    }
+    
+    echo '</div>';
+}
+
+/**
+ * Display schedule form
+ */
+function barbershop_display_schedule_form($schedule = null) {
+    global $wpdb;
+    
+    $title = $schedule ? 'Редактировать расписание' : 'Добавить расписание';
+    $schedule_id = $schedule ? $schedule->id : '';
+    $master_id = $schedule ? $schedule->master_id : '';
+    $date = $schedule ? $schedule->date : '';
+    $start_time = $schedule ? $schedule->start_time : '';
+    $end_time = $schedule ? $schedule->end_time : '';
+    
+    $masters_table = $wpdb->prefix . 'barbershop_masters';
+    $masters = $wpdb->get_results("SELECT id, name FROM $masters_table ORDER BY name");
+    
+    echo '<div class="wrap">';
+    echo '<h1>' . esc_html($title) . '</h1>';
+    
+    echo '<form method="post" action="">';
+    
+    // Nonce field
+    if ($schedule) {
+        wp_nonce_field('edit_schedule_nonce', '_wpnonce');
+        echo '<input type="hidden" name="action" value="edit_schedule" />';
+        echo '<input type="hidden" name="schedule_id" value="' . esc_attr($schedule_id) . '" />';
+    } else {
+        wp_nonce_field('add_schedule_nonce', '_wpnonce');
+        echo '<input type="hidden" name="action" value="add_schedule" />';
+    }
+    
+    echo '<table class="form-table">';
+    echo '<tr>';
+    echo '<th scope="row"><label for="master_id">Мастер *</label></th>';
+    echo '<td>';
+    echo '<select id="master_id" name="master_id" required>';
+    echo '<option value="">Выберите мастера</option>';
+    foreach ($masters as $master) {
+        $selected = selected($master_id, $master->id, false);
+        echo '<option value="' . esc_attr($master->id) . '" ' . $selected . '>' . esc_html($master->name) . '</option>';
+    }
+    echo '</select>';
+    echo '</td>';
+    echo '</tr>';
+
+    echo '<tr>';
+    echo '<th scope="row"><label for="date">Дата *</label></th>';
+    echo '<td><input type="date" id="date" name="date" value="' . esc_attr($date) . '" required /></td>';
+    echo '</tr>';
+
+    echo '<tr>';
+    echo '<th scope="row"><label for="start_time">Время начала *</label></th>';
+    echo '<td><input type="time" id="start_time" name="start_time" value="' . esc_attr($start_time) . '" required /></td>';
+    echo '</tr>';
+
+    echo '<tr>';
+    echo '<th scope="row"><label for="end_time">Время окончания *</label></th>';
+    echo '<td><input type="time" id="end_time" name="end_time" value="' . esc_attr($end_time) . '" required /></td>';
+    echo '</tr>';
+
+    echo '</table>';
+
+    echo '<p class="submit">';
+    echo '<input type="submit" class="button button-primary" value="' . esc_html($title) . '" />';
+    echo '<a href="' . admin_url('admin.php?page=barbershop-schedules') . '" class="button button-secondary">Отмена</a>';
+    echo '</p>';
+    echo '</form>';
+
     echo '</div>';
 }

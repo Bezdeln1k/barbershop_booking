@@ -128,12 +128,3 @@ function barbershop_booking_shortcode() {
 }
 add_shortcode('barbershop_booking', 'barbershop_booking_shortcode');
 
-// Enqueue scripts and styles for frontend
-function barbershop_enqueue_scripts() {
-    wp_enqueue_script('barbershop-booking-js', plugin_dir_url(dirname(__FILE__)) . 'assets/js/widget.js', array(), '1.0', true);
-    wp_localize_script('barbershop-booking-js', 'bsb_ajax', array(
-        'ajax_url' => rest_url('barbershop/v1/'),
-        'nonce' => wp_create_nonce('wp_rest')
-    ));
-}
-add_action('wp_enqueue_scripts', 'barbershop_enqueue_scripts');
